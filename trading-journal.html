@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00ff88;
+    --red: #ff3b5c;
+    --gold: #f5c518;
+    --text: #e8e8f0;
+    --muted: #4a4a6a;
+    --card: #16161f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span {
+    color: var(--accent);
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* Stats Row */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--muted); }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+  }
+
+  .stat-value.green { color: var(--accent); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.gold { color: var(--gold); }
+
+  /* Form */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .form-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  input, select, textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  select option { background: var(--surface); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-buy {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-buy:hover { background: #00cc6a; transform: translateY(-1px); }
+
+  .btn-sell {
+    background: var(--red);
+    color: #fff;
+  }
+
+  .btn-sell:hover { background: #cc2d4a; transform: translateY(-1px); }
+
+  /* Trades Table */
+  .trades-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .trades-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .trades-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .clear-btn {
+    background: none;
+    border: 1px solid var(--red);
+    color: var(--red);
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .clear-btn:hover { background: var(--red); color: #fff; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(30,30,46,0.5);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .badge-buy { background: rgba(0,255,136,0.15); color: var(--accent); }
+  .badge-sell { background: rgba(255,59,92,0.15); color: var(--red); }
+
+  .profit { color: var(--accent); }
+  .loss { color: var(--red); }
+
+  .rr-badge {
+    background: rgba(245,197,24,0.1);
+    color: var(--gold);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+  }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    transition: color 0.2s;
+    padding: 2px 6px;
+  }
+
+  .delete-btn:hover { color: var(--red); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+
+  .empty-state .icon {
+    font-size: 40px;
+    margin-bottom: 16px;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* Chart bar */
+  .equity-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .equity-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  .equity-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 80px;
+  }
+
+  .equity-bar {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    min-height: 4px;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .equity-bar:hover::after {
+    content: attr(data-val);
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: var(--text);
+    white-space: nowrap;
+    background: var(--surface);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .btn-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">TRADE<span>LOG</span></div>
+    <div style="font-size:12px; color:var(--muted);">
+      <span class="live-dot"></span>
+      <span id="currentDate"></span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Balans</div>
+      <div class="stat-value gold" id="balance">$0.00</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Jami Foyda</div>
+      <div class="stat-value green" id="totalProfit">$0.00</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value green" id="winRate">0%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tradelar</div>
+      <div class="stat-value" id="tradeCount">0</div>
+    </div>
+  </div>
+
+  <!-- Equity Mini Chart -->
+  <div class="equity-section" id="equitySection" style="display:none;">
+    <div class="equity-title">📈 Equity Curve</div>
+    <div class="equity-bars" id="equityBars"></div>
+  </div>
+
+  <!-- Form -->
+  <div class="form-card">
+    <div class="form-title">+ Yangi Trade</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Juftlik</label>
+        <input type="text" id="pair" placeholder="XAUUSD" value="XAUUSD">
+      </div>
+      <div class="form-group">
+        <label>Lot</label>
+        <input type="number" id="lot" placeholder="0.01" step="0.01" min="0.01">
+      </div>
+      <div class="form-group">
+        <label>Entry narx</label>
+        <input type="number" id="entry" placeholder="4680.00" step="0.01">
+      </div>
+      <div class="form-group">
+        <label>Stop Loss (pips)</label>
+        <input type="number" id="slPips" placeholder="10" step="1">
+      </div>
+      <div class="form-group">
+        <label>Take Profit (pips)</label>
+        <input type="number" id="tpPips" placeholder="100" step="1">
+      </div>
+      <div class="form-group">
+        <label>Natija ($)</label>
+        <input type="number" id="result" placeholder="+10.00" step="0.01">
+      </div>
+      <div class="form-group full">
+        <label>Izoh (ixtiyoriy)</label>
+        <input type="text" id="note" placeholder="Bank manipulation, liquidity sweep...">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-buy" onclick="addTrade('BUY')">📈 BUY Trade</button>
+      <button class="btn btn-sell" onclick="addTrade('SELL')">📉 SELL Trade</button>
+    </div>
+  </div>
+
+  <!-- Deposit input -->
+  <div class="form-card" style="padding:16px 24px;">
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+      <label style="font-size:11px; color:var(--muted); white-space:nowrap;">BOSHLANG'ICH BALANS ($)</label>
+      <input type="number" id="initialBalance" placeholder="40" step="1" 
+             style="max-width:140px; margin:0;"
+             oninput="updateStats()">
+      <span style="font-size:11px; color:var(--muted);">Deposit miqdoringizni kiriting</span>
+    </div>
+  </div>
+
+  <!-- Trades Table -->
+  <div class="trades-card">
+    <div class="trades-header">
+      <div class="trades-title">📋 Trade Tarixi</div>
+      <button class="clear-btn" onclick="clearAll()">Hammasini o'chirish</button>
+    </div>
+    <div id="tradesContainer">
+      <div class="empty-state">
+        <div class="icon">📊</div>
+        <p>Hali trade yo'q.<br>Yuqorida trade ma'lumotlarini kiritib boshlang!</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let trades = JSON.parse(localStorage.getItem('tradelog_trades') || '[]');
+let initialBalance = parseFloat(localStorage.getItem('tradelog_balance') || '40');
+
+// Set date
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('uz-UZ');
+document.getElementById('initialBalance').value = initialBalance;
+
+function addTrade(direction) {
+  const pair = document.getElementById('pair').value.trim() || 'XAUUSD';
+  const lot = parseFloat(document.getElementById('lot').value);
+  const entry = parseFloat(document.getElementById('entry').value);
+  const slPips = parseFloat(document.getElementById('slPips').value);
+  const tpPips = parseFloat(document.getElementById('tpPips').value);
+  const result = parseFloat(document.getElementById('result').value);
+  const note = document.getElementById('note').value.trim();
+
+  if (!lot || !result) {
+    alert('Lot va Natija ($) majburiy!');
+    return;
+  }
+
+  const rr = (slPips && tpPips) ? (tpPips / slPips).toFixed(1) : null;
+
+  const trade = {
+    id: Date.now(),
+    date: new Date().toLocaleDateString('uz-UZ'),
+    time: new Date().toLocaleTimeString('uz-UZ', {hour:'2-digit', minute:'2-digit'}),
+    pair,
+    direction,
+    lot,
+    entry: entry || null,
+    slPips: slPips || null,
+    tpPips: tpPips || null,
+    rr,
+    result,
+    note
+  };
+
+  trades.unshift(trade);
+  saveTrades();
+  renderTrades();
+  updateStats();
+  clearForm();
+}
+
+function deleteTrade(id) {
+  trades = trades.filter(t => t.id !== id);
+  saveTrades();
+  renderTrades();
+  updateStats();
+}
+
+function clearForm() {
+  ['lot','entry','slPips','tpPips','result','note'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+}
+
+function saveTrades() {
+  localStorage.setItem('tradelog_trades', JSON.stringify(trades));
+}
+
+function clearAll() {
+  if (confirm('Barcha tradelarni o\'chirishni xohlaysizmi?')) {
+    trades = [];
+    saveTrades();
+    renderTrades();
+    updateStats();
+  }
+}
+
+function updateStats() {
+  initialBalance = parseFloat(document.getElementById('initialBalance').value) || 40;
+  localStorage.setItem('tradelog_balance', initialBalance);
+
+  const totalResult = trades.reduce((sum, t) => sum + t.result, 0);
+  const wins = trades.filter(t => t.result > 0).length;
+  const winRate = trades.length > 0 ? ((wins / trades.length) * 100).toFixed(0) : 0;
+  const balance = initialBalance + totalResult;
+
+  document.getElementById('balance').textContent = '$' + balance.toFixed(2);
+  document.getElementById('totalProfit').textContent = (totalResult >= 0 ? '+' : '') + '$' + totalResult.toFixed(2);
+  document.getElementById('totalProfit').className = 'stat-value ' + (totalResult >= 0 ? 'green' : 'red');
+  document.getElementById('winRate').textContent = winRate + '%';
+  document.getElementById('winRate').className = 'stat-value ' + (winRate >= 50 ? 'green' : 'red');
+  document.getElementById('tradeCount').textContent = trades.length;
+
+  updateEquityChart();
+}
+
+function updateEquityChart() {
+  const section = document.getElementById('equitySection');
+  const bars = document.getElementById('equityBars');
+
+  if (trades.length === 0) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+
+  // Build equity curve (reversed because trades are newest first)
+  let equity = initialBalance;
+  const points = [equity];
+  const reversed = [...trades].reverse();
+  reversed.forEach(t => { equity += t.result; points.push(equity); });
+
+  const max = Math.max(...points);
+  const min = Math.min(...points);
+  const range = max - min || 1;
+
+  bars.innerHTML = points.map((val, i) => {
+    const height = Math.max(4, ((val - min) / range) * 70 + 10);
+    const color = val >= initialBalance ? 'var(--accent)' : 'var(--red)';
+    return `<div class="equity-bar" style="height:${height}px; background:${color}; opacity:0.7;" 
+            data-val="$${val.toFixed(0)}"></div>`;
+  }).join('');
+}
+
+function renderTrades() {
+  const container = document.getElementById('tradesContainer');
+
+  if (trades.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📊</div>
+        <p>Hali trade yo'q.<br>Yuqorida trade ma'lumotlarini kiritib boshlang!</p>
+      </div>`;
+    return;
+  }
+
+  const rows = trades.map(t => `
+    <tr>
+      <td style="color:var(--muted); font-size:11px;">${t.date} ${t.time}</td>
+      <td style="font-weight:700;">${t.pair}</td>
+      <td><span class="badge badge-${t.direction.toLowerCase()}">${t.direction}</span></td>
+      <td>${t.lot}</td>
+      <td>${t.rr ? `<span class="rr-badge">1:${t.rr}</span>` : '—'}</td>
+      <td class="${t.result >= 0 ? 'profit' : 'loss'}" style="font-weight:700;">
+        ${t.result >= 0 ? '+' : ''}$${t.result.toFixed(2)}
+      </td>
+      <td style="color:var(--muted); font-size:11px; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.note || '—'}</td>
+      <td><button class="delete-btn" onclick="deleteTrade(${t.id})">✕</button></td>
+    </tr>
+  `).join('');
+
+  container.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Sana/Vaqt</th>
+          <th>Juftlik</th>
+          <th>Yo'nalish</th>
+          <th>Lot</th>
+          <th>RR</th>
+          <th>Natija</th>
+          <th>Izoh</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// Init
+renderTrades();
+updateStats();
+</script>
+</body>
+</html>
